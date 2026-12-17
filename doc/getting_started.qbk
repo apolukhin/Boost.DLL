@@ -39,15 +39,15 @@ using namespace boost;
 #define API extern "C" BOOST_SYMBOL_EXPORT
 ```
 [table:starting
-[[ Import (code that uses DLL/DSL): ] [ Export (DLL/DSL sources): ] [ Functions description: ]]
+[[ Import (code that uses DLL/DSO): ] [ Export (DLL/DSO sources): ] [ Functions description: ]]
 [
     [ [getting_started_imports_cpp11_function] ]
     [ [getting_started_exports_cpp11_function] ]
-    [ [funcref boost::dll::import import<T>(...)] ]
+    [ [funcref boost::dll::import_symbol import_symbol<T>(...)] ]
 ][
     [ [getting_started_imports_cpp_variable] ]
     [ [getting_started_exports_cpp_variable] ]
-    [ [funcref boost::dll::import import<T>(...)] ]
+    [ [funcref boost::dll::import_symbol import_symbol<T>(...)] ]
 ][
     [ [getting_started_imports_alias] ]
     [ [getting_started_exports_alias] ]
@@ -59,15 +59,19 @@ using namespace boost;
 ][/
     [ [getting_started_imports_c_function] ]
     [ [getting_started_exports_c_function] ]
-    [ [funcref boost::dll::import import<T>(...) ] ]
+    [ [funcref boost::dll::import_symbol import_symbol<T>(...) ] ]
 /][/
     [ [getting_started_imports_c_variable] ]
     [ [getting_started_exports_c_variable] ]
-    [ [funcref boost::dll::import import<T>(...) ] ]
+    [ [funcref boost::dll::import_symbol import_symbol<T>(...) ] ]
 /]]
 
-It is safe to use imported variable or function because the variables returned from [funcref boost::dll::import import<T>(...)] and [funcref boost::dll::import_alias import_alias<T>(...)] functions
-internally hold a reference to the shared library.
+The callable or smart pointer returned by
+[funcref boost::dll::import_symbol import_symbol<T>(...)] or
+[funcref boost::dll::import_alias import_alias<T>(...)] keeps the library
+loaded while it or any copy is alive. If a call into the library returns
+an object that depends on plugin code, keep the library loaded until that
+object has been destroyed too.
 
 [macroref BOOST_SYMBOL_EXPORT] is just a macro from Boost.Config that expands into the `__declspec(dllexport)` or `__attribute__((visibility("default")))`. You are free to use your own macro for exports.
 

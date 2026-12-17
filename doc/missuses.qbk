@@ -19,7 +19,7 @@
 * [*Example:]
 ```
 try {
-    auto f = dll::import<int()>(path_to_pugin, "function");
+    auto f = dll::import_symbol<int()>(path_to_plugin, "function");
     f();
     // `f` goes out of scope
 } catch (const std::exception& e) {
@@ -28,10 +28,9 @@ try {
 ```
 * [*Fix:]  Exception was generated inside the plugin, so it refers to the exception code in plugin. When `f` goes out of scope, the plugin gets unloaded and the reference to the exception code is broken. Any attempt to use the exception variable may use the dangling reference, leading to a segmentation fault. Fix your code:
 ```
-auto f = dll::import<int()>(path_to_pugin, "function");
+auto f = dll::import_symbol<int()>(path_to_plugin, "function");
 try {
     f();
-    // `f` goes out of scope
 } catch (const std::exception& e) {
     std::cerr << e.what();
 }
@@ -56,22 +55,25 @@ try {
 * [*Example:]
 ```
 void foo() {
-    shared_ptr<int> p;
+    std::shared_ptr<int> p;
     try {
-        auto f = dll::import<shared_ptr<int>()>(path_to_pugin, "function");
+        auto f = dll::import_symbol<std::shared_ptr<int>()>(path_to_plugin, "function");
         p = f();
         // `f` goes out of scope
     } catch (const std::exception& e) {
         std::cerr << e.what();
     }
-    std::cout << *p;
-    // crashes here
+    // Destroying p can call a deleter in the unloaded plugin.
 }
 
 ```
-* [*Fix:]  In that particular example the problem is within `shared_ptr<int>`. It keeps a type erased deleter, code for that deleter is located in plugin. On destruction of `p`, `shared_ptr<int>` attempts to call that deleter, however the plugin was already unloaded and the code for deleter is not available any more.
+* [*Fix:] When the last copy of `p` is destroyed, its deleter may need
+  code from the plugin. If `f` was the last owner of the loaded library,
+  that code may already be unavailable.
 
-* [*Rule of thumb:]: if your plugin method returns any C++ class variable, then make sure that the plugin is loaded until that variable and any of its copies are in scope.
+* [*Rule of thumb:] Keep the plugin loaded until you have destroyed all
+  objects that rely on its code, including copies. In the example, declare
+  `f` before `p` in the same scope so that `p` is destroyed first.
 
 * [*Typical classes that cause such errors are:] 
     * `any`
